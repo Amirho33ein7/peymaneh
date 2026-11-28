@@ -569,21 +569,44 @@ async function searchTheMealDb(query){
  return{meals:[...unique.values()],errors};
 }
 async function searchTheCocktailDb(query){
- const errors=[],drinks=[],terms=getMealSearchTerms(query),nameTerms=[...new Set(terms)].slice(0,3);
- const nameResults=await Promise.allSettled(nameTerms.map(term=>fetchJson('https://www.thecocktaildb.com/api/json/v1/1/search.php?s='+encodeURIComponent(term))));
- for(let i=0;i<nameResults.length;i++){const result=nameResults[i];if(result.status==='fulfilled'&&Array.isArray(result.value?.drinks))drinks.push(...result.value.drinks);else if(result.status==='rejected')errors.push('جست‌وجوی نام نوشیدنی ('+nameTerms[i]+'): '+(result.reason?.message||'خطای شبکه'));}
+ const errors=[],full=new Map(),candidateIds=new Set();
+ const names=[...new Set(getMealSearchTerms(query))].slice(0,3);
  const ingredientTerms=getIngredientSearchTerms(query).slice(0,3);
- if(ingredientTerms.length){
-  const ingredientResults=await Promise.allSettled(ingredientTerms.map(term=>fetchJson('https://www.thecocktaildb.com/api/json/v1/1/filter.php?i='+encodeURIComponent(term))));
-  const ids=new Set(drinks.map(d=>String(d.idDrink)));
-  for(let i=0;i<ingredientResults.length;i++){const result=ingredientResults[i];if(result.status==='rejected'){errors.push('جست‌وجوی مادهٔ نوشیدنی ('+ingredientTerms[i]+'): '+(result.reason?.message||'خطای شبکه'));continue;}for(const item of Array.isArray(result.value?.drinks)?result.value.drinks:[]){const id=String(item.idDrink||'');if(id)ids.add(id);}}
-  const known=new Set(drinks.map(d=>String(d.idDrink))),missing=[...ids].filter(id=>!known.has(id)).slice(0,6);
-  const lookups=await Promise.allSettled(missing.map(id=>fetchJson('https://www.thecocktaildb.com/api/json/v1/1/lookup.php?i='+encodeURIComponent(id))));
-  for(const result of lookups){if(result.status==='fulfilled'&&Array.isArray(result.value?.drinks)&&result.value.drinks[0])drinks.push(result.value.drinks[0]);else if(result.status==='rejected')errors.push('دریافت جزئیات نوشیدنی: '+(result.reason?.message||'خطای شبکه'));}
+ if(names.some(x=>x.includes('mojito')))names.push('virgin mojito');
+ const requests=[];
+ for(const term of [...new Set(names)].slice(0,4))requests.push({kind:'name',term,url:'https://www.thecocktaildb.com/api/json/v1/1/search.php?s='+encodeURIComponent(term)});
+ requests.push({kind:'nonalcoholic',term:'Non_Alcoholic',url:'https://www.thecocktaildb.com/api/json/v1/1/filter.php?a=Non_Alcoholic'});
+ for(const term of ingredientTerms)requests.push({kind:'ingredient',term,url:'https://www.thecocktaildb.com/api/json/v1/1/filter.php?i='+encodeURIComponent(term)});
+ const results=await Promise.allSettled(requests.map(x=>fetchJson(x.url,12000,1)));
+ for(let i=0;i<results.length;i++){
+  const result=results[i],request=requests[i];
+  if(result.status==='rejected'){errors.push('TheCocktailDB ('+request.term+'): '+(result.reason?.message||'خطای شبکه'));continue;}
+  const rows=Array.isArray(result.value?.drinks)?result.value.drinks:[];
+  for(const row of rows){
+   const id=String(row.idDrink||'');if(!id)continue;
+   if(request.kind==='name'&&row.strAlcoholic){
+    const item={...row,_kind:'drink'};
+    if(isNonAlcoholicOnly(item))full.set(id,item);
+   }else candidateIds.add(id);
+  }
  }
- const unique=new Map();for(const drink of drinks)if(drink?.idDrink&&!unique.has(String(drink.idDrink)))unique.set(String(drink.idDrink),drink);
- return{drinks:[...unique.values()].filter(d=>normalize(d.strAlcoholic||'')==='non alcoholic'),errors};
-}function drinkToRecipe(m){
+ // Search results from filter.php contain only names and images. Fetch full details before showing or saving them.
+ const fullIds=[...full.keys()];
+ const queryTerms=normalize(query).split(' ').filter(x=>x.length>2);
+ const fallbackIds=[...candidateIds].filter(id=>!full.has(id));
+ const lookupIds=[...fullIds,...fallbackIds].slice(0,18);
+ const detailIds=lookupIds.filter(id=>!full.has(id));
+ const details=await Promise.allSettled(detailIds.map(id=>fetchJson('https://www.thecocktaildb.com/api/json/v1/1/lookup.php?i='+encodeURIComponent(id),12000,1)));
+ for(let i=0;i<details.length;i++){
+  const result=details[i];
+  if(result.status==='fulfilled'&&result.value?.drinks?.[0]){
+   const drink={...result.value.drinks[0],_kind:'drink'};
+   if(isNonAlcoholicOnly(drink))full.set(String(drink.idDrink),drink);
+  }else if(result.status==='rejected')errors.push('دریافت جزئیات نوشیدنی: '+(result.reason?.message||'خطای شبکه'));
+ }
+ return{drinks:[...full.values()].filter(isNonAlcoholicOnly),errors};
+}
+function drinkToRecipe(m){
  const ingredients=[];
  for(let i=1;i<=15;i++){const name=String(m['strIngredient'+i]||'').trim(),amount=String(m['strMeasure'+i]||'').trim();if(name)ingredients.push({id:uid('ing'),name,amount,unit:''});}
  const instruction=String(m.strInstructions||'').trim(),steps=instruction.split(/\r?\n+/).map(x=>x.trim()).filter(Boolean).map(text=>({id:uid('step'),text}));
