@@ -620,8 +620,9 @@ async function searchOnlineRecipes(query){
    const title=item._kind==='coffee'?item.title:(item._kind==='drink'?item.strDrink:(item._kind==='delishow'?item.title:item.strMeal));
    const hay=item._kind==='coffee'?[item.title,item.description,(item.ingredients||[]).join(' ')].join(' '):item._kind==='delishow'?[item.title,(item.aliases||[]).join(' ')].join(' '):item._kind==='drink'?[item.strDrink,item.strCategory,item.strAlcoholic,item.strGlass,item.strTags,item.strInstructions,...Array.from({length:15},(_,i)=>item['strIngredient'+(i+1)]||'')].join(' '):[item.strMeal,item.strCategory,item.strArea,item.strTags,item.strInstructions,...Array.from({length:20},(_,i)=>item['strIngredient'+(i+1)]||'')].join(' ');
    const score=searchScoreText(hay,q,title||''),ingredientText=normalize(hay),ingredientHits=ingredientTerms.filter(term=>ingredientText.includes(normalize(term))).length,coverage=ingredientTerms.length?ingredientHits/ingredientTerms.length:0;
-   return{item,score:score+(ingredientTerms.length?coverage*22:0),coverage};
-  }).filter(x=>x.score>=42&&isNonAlcoholicOnly(x.item)&&!(ingredientTerms.length>=2&&x.coverage<0.5)).sort((a,b)=>b.score-a.score).map(x=>x.item);
+   const hasIngredientEvidence=item._kind==='drink'?Array.from({length:15},(_,i)=>item['strIngredient'+(i+1)]||'').some(Boolean):item._kind==='meal'?Array.from({length:20},(_,i)=>item['strIngredient'+(i+1)]||'').some(Boolean):item._kind==='coffee'?Boolean((item.ingredients||[]).length):false;
+   return{item,score:score+(ingredientTerms.length?coverage*22:0),coverage,hasIngredientEvidence};
+  }).filter(x=>x.score>=42&&isNonAlcoholicOnly(x.item)&&!(ingredientTerms.length>=2&&x.coverage<0.5&&x.hasIngredientEvidence)).sort((a,b)=>b.score-a.score).map(x=>x.item);
   state.onlineStatus='done';
   state.onlineSearchCache[cacheKey]={savedAt:Date.now(),results:state.onlineResults};
   const cacheKeys=Object.keys(state.onlineSearchCache);if(cacheKeys.length>12)delete state.onlineSearchCache[cacheKeys[0]];
