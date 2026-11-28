@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // Private user profile (Google UID is the path owner).
+    match /users/{userId} {
+      allow read, create, update: if isOwner(userId);
+      allow delete: if false;
+    }
+
+    // One document per recipe keeps documents below Firestore's document-size
+    // limit and lets the client sync records independently.
+    match /users/{userId}/recipes/{recipeId} {
+      allow read, create, update, delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/collections/{collectionId} {
+      allow read, create, update, delete: if isOwner(userId);
+    }
+
+    match /users/{userId}/settings/{settingId} {
+      allow read, create, update, delete: if isOwner(userId);
+    }
+
+    // Reserved for sync metadata, migration checkpoints, and recent history.
+    match /users/{userId}/metadata/{metadataId} {
+      allow read, create, update, delete: if isOwner(userId);
+    }
+  }
+}
