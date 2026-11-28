@@ -242,7 +242,7 @@ const uid=(p='id')=>p+'_'+(crypto.randomUUID?crypto.randomUUID():Date.now().toSt
 const now=()=>new Date().toISOString();
 const dateFa=v=>{try{return v?new Intl.DateTimeFormat('fa-IR-u-ca-persian',{year:'numeric',month:'long',day:'numeric'}).format(new Date(v)):'—'}catch{return '—'}};
 const greeting=()=>{const h=new Date().getHours();return h<5?'نیمه‌شب بخیر':h<11?'صبح بخیر':h<17?'روز بخیر':h<20?'عصر بخیر':'شب بخیر'};
-const state={db:null,dbReady:false,fallback:false,page:'home',recipes:[],collections:[],editingImages:[],prefs:{theme:'light',accent:'#9a4528',density:'normal',fontScale:100,currency:'تومان',defaultServings:2},recent:[],query:'',category:'همه',status:'همه',sort:'updated',view:'all',archiveQuery:'',archiveCategory:'همه',onlineResults:[],onlineStatus:'idle',onlineError:'',onlineNotice:'',onlineQuery:'',coffeeCatalog:null,editingId:null,modalRecipeId:null,modalRecipeData:null,cooking:{id:null,step:0,isDemo:false},imageCache:{},memory:{},memoryOnly:false,storage:{usage:0,quota:0,persisted:false,mirrorFailed:false,degraded:false,recoveredAt:null,lastBackupAt:null},migrated:false};
+const state={db:null,dbReady:false,fallback:false,page:'home',recipes:[],collections:[],editingImages:[],prefs:{theme:'light',accent:'#9a4528',density:'normal',fontScale:100,currency:'تومان',defaultServings:2},recent:[],query:'',category:'همه',status:'همه',sort:'updated',view:'all',archiveQuery:'',archiveCategory:'همه',onlineResults:[],onlineStatus:'idle',onlineError:'',onlineNotice:'',onlineQuery:'',coffeeCatalog:null,onlineSearchCache:{},editingId:null,modalRecipeId:null,modalRecipeData:null,cooking:{id:null,step:0,isDemo:false},imageCache:{},memory:{},memoryOnly:false,storage:{usage:0,quota:0,persisted:false,mirrorFailed:false,degraded:false,recoveredAt:null,lastBackupAt:null},migrated:false};
 const DEMO=[
  {id:'demo-qorme',title:'قورمه‌سبزی اصیل',description:'خورش ایرانی با سبزی معطر، لوبیا و لیموعمانی.',country:'ایران',category:'غذای ایرانی',emoji:'🥘',tags:['خورش','سنتی','ناهار'],prep:35,cook:150,servings:4,difficulty:'متوسط',ingredients:[['سبزی قورمه','۵۰۰','گرم'],['گوشت خورشتی','۴۰۰','گرم'],['لوبیا قرمز','۱','پیمانه'],['لیموعمانی','۳','عدد'],['پیاز','۱','عدد']],steps:['لوبیا را از قبل خیس کنید و نیم‌پز بپزید.','پیاز را تفت دهید و گوشت را اضافه کنید.','سبزی را جداگانه تفت دهید و به قابلمه اضافه کنید.','لوبیا و لیموعمانی را اضافه کنید و اجازه دهید خورش جا بیفتد.'],image:'https://images.pexels.com/photos/40286617/pexels-photo-40286617.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=627&w=1200'},
  {id:'demo-kebab',title:'کباب کوبیده خانگی',description:'کباب خانگی با گوشت، پیاز آب‌گرفته و زعفران.',country:'ایران',category:'غذای ایرانی',emoji:'🍢',tags:['کباب','مهمانی'],prep:40,cook:20,servings:4,difficulty:'سخت',ingredients:[['گوشت چرخ‌کرده','۶۰۰','گرم'],['پیاز آب‌گرفته','۲','عدد'],['زعفران دم‌کرده','۱','قاشق غذاخوری']],steps:['مواد را مخلوط و یکدست کنید.','مخلوط را در یخچال استراحت دهید.','به سیخ بکشید و بپزید.'],image:'https://images.pexels.com/photos/7301037/pexels-photo-7301037.jpeg?auto=compress&cs=tinysrgb&fit=crop&h=627&w=1200'},
@@ -359,7 +359,6 @@ const SEARCH_INGREDIENTS=[
  ['ذرت','corn'],['ماست','yogurt'],['سس سویا','soy sauce'],['اسفناج','spinach'],['یخ','ice']
 ];
 const SEARCH_STOP_WORDS=new Set(['یه','یک','با','برای','از','در','و','به','من','میخوام','میخواهم','طرز','تهیه','رسپی','دستور','غذا','غذای','نوشیدنی','کافه','مخصوص','مناسب','recipe','recipes','drink','drinks','beverage','beverages','the','and','with','for','of','a','an','make','how','to']);
-function searchVariants(value){
 function searchVariants(value){
  const q=normalize(value);if(!q)return[];
  const variants=new Set([q]);
@@ -554,15 +553,15 @@ async function fetchJson(url,timeout=12000,retries=1){let lastError;for(let atte
 async function getCoffeeCatalog(){if(Array.isArray(state.coffeeCatalog))return state.coffeeCatalog;const endpoints=[['hot','https://api.sampleapis.com/coffee/hot'],['iced','https://api.sampleapis.com/coffee/iced']];const results=await Promise.allSettled(endpoints.map(async([type,url])=>{const data=await fetchJson(url);if(!Array.isArray(data))throw new Error('ساختار فهرست قهوه نامعتبر است.');return data.map(item=>({...item,_kind:'coffee',_category:type==='hot'?'نوشیدنی گرم':'نوشیدنی سرد',_id:'coffee_'+type+'_'+String(item.id??(normalize(item.title)||'unknown'))}))}));const items=results.filter(x=>x.status==='fulfilled').flatMap(x=>x.value);if(!items.length)throw new Error('فهرست قهوه از SampleAPIs در دسترس نبود.');state.coffeeCatalog=items;return items}
 async function searchTheMealDb(query){
  const errors=[],meals=[],terms=getMealSearchTerms(query);
- const nameTerms=[...new Set(terms)].slice(0,5);
+ const nameTerms=[...new Set(terms)].slice(0,3);
  const nameResults=await Promise.allSettled(nameTerms.map(term=>fetchJson('https://www.themealdb.com/api/json/v1/1/search.php?s='+encodeURIComponent(term))));
  for(let i=0;i<nameResults.length;i++){const result=nameResults[i];if(result.status==='fulfilled'&&Array.isArray(result.value?.meals))meals.push(...result.value.meals);else if(result.status==='rejected')errors.push('جست‌وجوی نام ('+nameTerms[i]+'): '+(result.reason?.message||'خطای شبکه'));}
- const ingredientTerms=getIngredientSearchTerms(query).filter(term=>!['milk','coffee','soda water','sprite','mint','lime','ice','honey','cream'].includes(term)).slice(0,3);
+ const ingredientTerms=getIngredientSearchTerms(query).filter(term=>!['milk','coffee','soda water','sprite','mint','lime','ice','honey','cream'].includes(term)).slice(0,2);
  if(ingredientTerms.length){
   const ingredientResults=await Promise.allSettled(ingredientTerms.map(term=>fetchJson('https://www.themealdb.com/api/json/v1/1/filter.php?i='+encodeURIComponent(term))));
   const ids=new Set(meals.map(m=>String(m.idMeal)));
   for(let i=0;i<ingredientResults.length;i++){const result=ingredientResults[i];if(result.status==='rejected'){errors.push('جست‌وجوی مادهٔ اولیه ('+ingredientTerms[i]+'): '+(result.reason?.message||'خطای شبکه'));continue;}for(const item of Array.isArray(result.value?.meals)?result.value.meals:[]){const id=String(item.idMeal||'');if(id)ids.add(id);}}
-  const known=new Set(meals.map(m=>String(m.idMeal))),missing=[...ids].filter(id=>!known.has(id)).slice(0,10);
+  const known=new Set(meals.map(m=>String(m.idMeal))),missing=[...ids].filter(id=>!known.has(id)).slice(0,6);
   const lookups=await Promise.allSettled(missing.map(id=>fetchJson('https://www.themealdb.com/api/json/v1/1/lookup.php?i='+encodeURIComponent(id))));
   for(const result of lookups){if(result.status==='fulfilled'&&Array.isArray(result.value?.meals)&&result.value.meals[0])meals.push(result.value.meals[0]);else if(result.status==='rejected')errors.push('دریافت جزئیات رسپی: '+(result.reason?.message||'خطای شبکه'));}
  }
@@ -570,15 +569,15 @@ async function searchTheMealDb(query){
  return{meals:[...unique.values()],errors};
 }
 async function searchTheCocktailDb(query){
- const errors=[],drinks=[],terms=getMealSearchTerms(query),nameTerms=[...new Set(terms)].slice(0,5);
+ const errors=[],drinks=[],terms=getMealSearchTerms(query),nameTerms=[...new Set(terms)].slice(0,3);
  const nameResults=await Promise.allSettled(nameTerms.map(term=>fetchJson('https://www.thecocktaildb.com/api/json/v1/1/search.php?s='+encodeURIComponent(term))));
  for(let i=0;i<nameResults.length;i++){const result=nameResults[i];if(result.status==='fulfilled'&&Array.isArray(result.value?.drinks))drinks.push(...result.value.drinks);else if(result.status==='rejected')errors.push('جست‌وجوی نام نوشیدنی ('+nameTerms[i]+'): '+(result.reason?.message||'خطای شبکه'));}
- const ingredientTerms=getIngredientSearchTerms(query).slice(0,4);
+ const ingredientTerms=getIngredientSearchTerms(query).slice(0,3);
  if(ingredientTerms.length){
   const ingredientResults=await Promise.allSettled(ingredientTerms.map(term=>fetchJson('https://www.thecocktaildb.com/api/json/v1/1/filter.php?i='+encodeURIComponent(term))));
   const ids=new Set(drinks.map(d=>String(d.idDrink)));
   for(let i=0;i<ingredientResults.length;i++){const result=ingredientResults[i];if(result.status==='rejected'){errors.push('جست‌وجوی مادهٔ نوشیدنی ('+ingredientTerms[i]+'): '+(result.reason?.message||'خطای شبکه'));continue;}for(const item of Array.isArray(result.value?.drinks)?result.value.drinks:[]){const id=String(item.idDrink||'');if(id)ids.add(id);}}
-  const known=new Set(drinks.map(d=>String(d.idDrink))),missing=[...ids].filter(id=>!known.has(id)).slice(0,12);
+  const known=new Set(drinks.map(d=>String(d.idDrink))),missing=[...ids].filter(id=>!known.has(id)).slice(0,6);
   const lookups=await Promise.allSettled(missing.map(id=>fetchJson('https://www.thecocktaildb.com/api/json/v1/1/lookup.php?i='+encodeURIComponent(id))));
   for(const result of lookups){if(result.status==='fulfilled'&&Array.isArray(result.value?.drinks)&&result.value.drinks[0])drinks.push(result.value.drinks[0]);else if(result.status==='rejected')errors.push('دریافت جزئیات نوشیدنی: '+(result.reason?.message||'خطای شبکه'));}
  }
@@ -600,6 +599,8 @@ function onlineItemId(item){
 }
 async function searchOnlineRecipes(query){
  const q=String(query||'').trim();if(!q){toast('برای جست‌وجوی آنلاین نام یا مواد اولیه وارد کن.','error');return;}
+ const cacheKey=normalize(q),cached=state.onlineSearchCache[cacheKey];
+ if(cached&&Date.now()-cached.savedAt<5*60*1000){state.archiveQuery=q;state.onlineQuery=q;state.onlineResults=cached.results||[];state.onlineStatus='done';state.onlineError='';state.onlineNotice='نتایج ذخیره‌شدهٔ همین نشست نمایش داده شدند.';await render();return;}
  state.archiveQuery=q;state.onlineQuery=q;state.onlineStatus='loading';state.onlineError='';state.onlineNotice='';state.onlineResults=[];await render();
  const errors=[],tasks=[];
  tasks.push((async()=>{try{return await getCoffeeCatalog();}catch(e){errors.push('بانک قهوه: '+(e.message||'خطای شبکه'));return[];}})());
@@ -616,6 +617,8 @@ async function searchOnlineRecipes(query){
    return{item,score:score+(ingredientTerms.length?coverage*22:0),coverage};
   }).filter(x=>x.score>=42&&isNonAlcoholicOnly(x.item)&&!(ingredientTerms.length>=2&&x.coverage<0.5)).sort((a,b)=>b.score-a.score).map(x=>x.item);
   state.onlineStatus='done';
+  state.onlineSearchCache[cacheKey]={savedAt:Date.now(),results:state.onlineResults};
+  const cacheKeys=Object.keys(state.onlineSearchCache);if(cacheKeys.length>12)delete state.onlineSearchCache[cacheKeys[0]];
   if(errors.length){state.onlineNotice=state.onlineResults.length?'بعضی منابع پاسخ ندادند؛ نتایج منابع فعال نمایش داده شدند.':'یک یا چند منبع آنلاین پاسخ نداد.';if(!state.onlineResults.length)state.onlineError=errors.slice(0,3).join(' · ');}
  }catch(e){state.onlineStatus='error';state.onlineError='جست‌وجوی آنلاین کامل نشد: '+(e.message||'خطای شبکه');}
  await render();
@@ -650,8 +653,6 @@ async function saveOnlineMeal(id){
  r.ownerScope='private';r.imageIds=[];r.externalImage=r.externalImage||m.strDrinkThumb||m.strMealThumb||m.image||'';r.createdAt=now();r.updatedAt=now();
  await saveRecipe(r);closeModal();state.page='library';toast('رسپی آنلاین به کتابخانهٔ شخصی کپی شد.');await render();
 }
-async function loadRandomOnline(){
-
 async function loadRandomOnline(){state.onlineStatus='loading';state.onlineResults=[];await render();try{const data=await fetchJson('https://www.themealdb.com/api/json/v1/1/random.php');state.onlineResults=(data.meals||[]).map(m=>({...m,_kind:'meal'}));state.onlineStatus='done';if(state.onlineResults[0])await loadOnlineMeal(onlineItemId(state.onlineResults[0]));else await render()}catch(e){state.onlineStatus='error';state.onlineError='دریافت رسپی تصادفی ناموفق بود: '+e.message;await render()}}
 
 async function renderCollections(){const html=state.collections.length?`<div class="collection-grid">${await Promise.all(state.collections.map(async c=>{const count=state.recipes.filter(r=>!r.deletedAt&&(r.collectionIds||[]).includes(c.id)).length;return `<article class="card collection-card"><div class="collection-cover" style="--collection-color:${esc(c.color||'#68764a')};background:linear-gradient(135deg,${esc(c.color||'#68764a')}20,${esc(c.color||'#68764a')}55)">${esc(c.icon||'🗂')}</div><div class="collection-body"><h3>${esc(c.name)}</h3><p>${esc(c.description||'مجموعهٔ شخصی')}</p><div class="meta">${fa(count)} رسپی · ایجاد ${dateFa(c.createdAt)}</div><div class="collection-actions"><button class="btn ghost small" data-action="open-collection" data-id="${esc(c.id)}">مشاهده</button><button class="btn ghost small" data-action="edit-collection" data-id="${esc(c.id)}">ویرایش</button><button class="btn danger small" data-action="delete-collection" data-id="${esc(c.id)}">حذف</button></div></div></article>`})) .then(x=>x.join(''))}</div>`:`<div class="card empty"><div class="empty-icon">🗂</div><h3>هنوز مجموعه‌ای نساخته‌ای</h3><p>مثلاً رسپی‌های خانوادگی، قهوه‌های سرد یا دسرهای موردعلاقه را در مجموعه‌های جدا مرتب کن.</p></div>`;return `${pageHeading('مجموعه‌های من','رسپی‌ها را بر اساس سلیقه و کاربرد خودت دسته‌بندی کن.',`<button class="btn primary" data-action="new-collection">＋ مجموعهٔ جدید</button>`)}${html}<section class="section card pad"><div class="section-head"><div><h2>شروع سریع</h2><p>چند نام پیشنهادی برای مجموعه‌ها</p></div></div><div class="chips">${['رسپی‌های خانوادگی 🏠','قهوه‌های سرد 🧊','دسرها 🍰','نوشیدنی‌های کافه ☕','غذاهای امتحان‌شده ✓'].map(x=>`<button class="chip" data-action="quick-collection" data-name="${esc(x)}">＋ ${esc(x)}</button>`).join('')}</div></section>`}
