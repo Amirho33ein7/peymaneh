@@ -267,8 +267,8 @@ function applyPrefs(){
  const theme=p.theme==='dark'?'dark':'light';
  d.dataset.theme=theme;
  d.dataset.density=p.density||'normal';
- const legacyDefault=!p.accent||['#a94f2d','#9a4528'].includes(String(p.accent).toLowerCase());
- if(legacyDefault)d.style.removeProperty('--accent');
+ const accentPreference=String(p.accent||'').toLowerCase();const legacyDefault=!accentPreference||['#a94f2d','#9a4528'].includes(accentPreference);const greenLegacyDark=theme==='dark'&&['#59643f','#2f7462'].includes(accentPreference);
+ if(legacyDefault||greenLegacyDark)d.style.removeProperty('--accent');
  else if(/^#[0-9a-f]{6}$/i.test(p.accent))d.style.setProperty('--accent',p.accent);
  const accent=getComputedStyle(d).getPropertyValue('--accent').trim()||'#9a4528';
  const olive=getComputedStyle(d).getPropertyValue('--olive').trim()||'#59643f';
