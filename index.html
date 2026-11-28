@@ -365,12 +365,35 @@ const SEARCH_INGREDIENTS=[
 const SEARCH_STOP_WORDS=new Set(['یه','یک','با','برای','از','در','و','به','من','میخوام','میخواهم','طرز','تهیه','رسپی','دستور','غذا','غذای','نوشیدنی','کافه','مخصوص','مناسب','recipe','recipes','drink','drinks','beverage','beverages','the','and','with','for','of','a','an','make','how','to']);
 function searchVariants(value){
  const q=normalize(value);if(!q)return[];
- const variants=new Set([q]);
- for(const group of SEARCH_ALIAS_GROUPS){const aliases=group.map(normalize);if(aliases.some(a=>a&&(` ${q} `).includes(` ${a} `))){for(const a of aliases)if(a)variants.add(a)}}
- for(const [faWord,enWord] of SEARCH_TRANSLATIONS){const fa=normalize(faWord);if(fa&&(q===fa||q.includes(fa)))variants.add(normalize(enWord))}
- const padded=' '+q+' ';for(const [faWord,enWord] of SEARCH_INGREDIENTS){const fa=normalize(faWord);if(fa&&padded.includes(' '+fa+' '))variants.add(normalize(enWord))}
+ const variants=new Set([q]),padded=' '+q+' ';
+ const candidates=[];
+ for(const group of SEARCH_ALIAS_GROUPS){
+  for(const aliasValue of group){
+   const alias=normalize(aliasValue);
+   if(alias&&padded.includes(' '+alias+' '))candidates.push({group,alias,words:alias.split(' ').length});
+  }
+ }
+ const longest=candidates.reduce((best,item)=>Math.max(best,item.words),0);
+ for(const match of candidates){
+  // Do not let a generic one-word alias (e.g. "latte") erase the rest
+  // of a multi-word request (e.g. "iced latte" or "espresso tonic").
+  if(match.words!==longest)continue;
+  for(const synonymValue of match.group){
+   const synonym=normalize(synonymValue);
+   if(synonym)variants.add(q.replace(match.alias,synonym));
+  }
+ }
+ // Translate terms in-place so the complete user intent is retained.
+ const replacements=[...SEARCH_TRANSLATIONS,...SEARCH_INGREDIENTS]
+  .map(([faWord,enWord])=>[normalize(faWord),normalize(enWord)])
+  .filter(([faWord,enWord])=>faWord&&enWord)
+  .sort((a,b)=>b[0].length-a[0].length);
+ for(const [faWord,enWord] of replacements){
+  if(padded.includes(' '+faWord+' '))variants.add(q.replace(faWord,enWord));
+ }
  return [...variants].filter(Boolean).slice(0,30);
 }
+
 function damerauDistance(a,b){
  if(a===b)return 0;if(!a||!b)return Math.max(a.length,b.length);
  const d=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));
@@ -395,28 +418,35 @@ function tokenMatchScore(queryToken,hayTokens){
 }
 function searchScoreText(text,query,title=''){
  const raw=normalize(query);if(!raw)return 0;
- const hay=normalize(text),titleNorm=normalize(title),hayTokens=hay.split(' ').filter(Boolean);
+ const hay=normalize(text),titleNorm=normalize(title),hayTokens=hay.split(' ').filter(Boolean),titleTokens=titleNorm.split(' ').filter(Boolean);
  let best=0;
  for(const variant of searchVariants(raw)){
-  if(hay.includes(variant)){const titleBoost=titleNorm.includes(variant)?22:0;best=Math.max(best,100+titleBoost-Math.min(variant.length,20)*.05);continue}
-  const tokens=variant.split(' ').filter(t=>t.length>1);if(!tokens.length)continue;
-  const scores=tokens.map(t=>tokenMatchScore(t,hayTokens));const matched=scores.filter(x=>x>=.58).length;
-  const coverage=matched/tokens.length;
-  if((tokens.length===1&&matched===1)||(tokens.length>1&&coverage>=.5)){
-   const titleHits=tokens.filter(t=>titleNorm.split(' ').some(w=>tokenMatchScore(t,[w])>=.58)).length;
-   const score=coverage*72+(scores.reduce((a,b)=>a+b,0)/scores.length)*18+(titleHits/tokens.length)*12;
-   best=Math.max(best,score);
+  if(hay.includes(variant)){
+   const titleExact=titleNorm.includes(variant);
+   best=Math.max(best,titleExact?124:96);
+   continue;
   }
+  const tokens=variant.split(' ').filter(token=>token.length>1&&!SEARCH_STOP_WORDS.has(token));
+  if(!tokens.length)continue;
+  const scores=tokens.map(token=>tokenMatchScore(token,hayTokens));
+  const matched=scores.filter(score=>score>=.68).length;
+  const coverage=matched/tokens.length;
+  const required=tokens.length===1?1:Math.max(2,Math.ceil(tokens.length*.67));
+  if(matched<required)continue;
+  const titleHits=tokens.filter(token=>titleTokens.some(word=>tokenMatchScore(token,[word])>=.68)).length;
+  const titleCoverage=titleHits/tokens.length;
+  const average=scores.reduce((sum,score)=>sum+score,0)/scores.length;
+  const score=coverage*68+average*18+titleCoverage*28;
+  best=Math.max(best,score);
  }
  return best;
 }
+
 function recipeSearchScore(recipe,query){return searchScoreText(recipeText(recipe),query,recipe.title||'')}
 function getMealSearchTerms(query){
- const q=normalize(query),padded=' '+q+' ',out=[];
- for(const group of SEARCH_ALIAS_GROUPS){const hit=group.map(normalize).find(alias=>alias&&padded.includes(' '+alias+' '));if(hit){const english=group.find(value=>/^[a-z]/i.test(value));if(english&&!out.includes(normalize(english)))out.push(normalize(english));}}
- for(const [faWord,enWord] of [...SEARCH_TRANSLATIONS].sort((a,b)=>normalize(b[0]).length-normalize(a[0]).length)){const fa=normalize(faWord);if(fa&&padded.includes(' '+fa+' ')&&!out.includes(normalize(enWord)))out.push(normalize(enWord));}
- if(/^[a-z0-9 ]+$/i.test(q)&&q&&!out.includes(q))out.unshift(q);
- return [...new Set(out)].filter(Boolean).slice(0,6);
+ const q=normalize(query);if(!q)return[];
+ return [...new Set(searchVariants(q).filter(variant=>/^[a-z0-9 ]+$/i.test(variant)))]
+  .filter(Boolean).slice(0,6);
 }
 function getIngredientSearchTerms(query){
  const padded=' '+normalize(query)+' ',out=[];
