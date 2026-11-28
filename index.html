@@ -367,7 +367,8 @@ function searchVariants(value){
  const q=normalize(value);if(!q)return[];
  const variants=new Set([q]);
  for(const group of SEARCH_ALIAS_GROUPS){const aliases=group.map(normalize);if(aliases.some(a=>a&&(` ${q} `).includes(` ${a} `))){for(const a of aliases)if(a)variants.add(a)}}
- for(const [faWord,enWord] of SEARCH_TRANSLATIONS){const fa=normalize(faWord);if(q===fa||q.includes(fa))variants.add(normalize(enWord))}
+ for(const [faWord,enWord] of SEARCH_TRANSLATIONS){const fa=normalize(faWord);if(fa&&(q===fa||q.includes(fa)))variants.add(normalize(enWord))}
+ const padded=' '+q+' ';for(const [faWord,enWord] of SEARCH_INGREDIENTS){const fa=normalize(faWord);if(fa&&padded.includes(' '+fa+' '))variants.add(normalize(enWord))}
  return [...variants].filter(Boolean).slice(0,30);
 }
 function damerauDistance(a,b){
