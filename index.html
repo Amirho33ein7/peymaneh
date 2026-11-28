@@ -380,7 +380,9 @@ function searchVariants(value){
   if(match.words!==longest)continue;
   for(const synonymValue of match.group){
    const synonym=normalize(synonymValue);
-   if(synonym)variants.add(q.replace(match.alias,synonym));
+   // Keep synonym phrase length aligned with the matched intent. A one-word
+   // variant such as "icedlate" must not turn "iced latte" into an "iced" search.
+   if(synonym&&synonym.split(' ').length===match.words)variants.add(q.replace(match.alias,synonym));
   }
  }
  // Translate terms in-place so the complete user intent is retained.
