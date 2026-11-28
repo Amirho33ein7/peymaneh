@@ -1,6 +1,6 @@
 # پیمانه — پایهٔ امن برای همگام‌سازی ابری Firebase
 
-> این پوشه عمداً فقط شامل مستندات و قوانین امنیتی است. تا زمان ساخت پروژهٔ Firebase، دریافت تنظیمات واقعی و آزمون مهاجرت، هیچ کدی در صفحهٔ اصلی پیمانه فعال نشده است.
+> این پوشه عمداً شامل مستندات، قوانین امنیتی و ابزار تست مستقل است. تا زمان ساخت پروژهٔ Firebase، دریافت تنظیمات واقعی و آزمون مهاجرت، هیچ کدی در صفحهٔ اصلی پیمانه فعال نشده است.
 
 ## وضعیت فعلی که از کد main بررسی شده است
 
@@ -69,6 +69,30 @@ users/{uid}/recipes/{recipeId}/{mediaId}
 7. تنظیم بودجه و هشدار هزینه در Google Cloud Billing. هشدار بودجه سقف سخت هزینه نیست و جلوی مصرف را خودکار نمی‌گیرد.
 8. ثبت و نگهداری امن `firebaseConfig` وب. این تنظیمات برای کلاینت عمومی است؛ Service Account و کلید Admin هرگز نباید در GitHub یا مرورگر قرار گیرد.
 
+## تست خودکار قوانین امنیتی
+
+تست‌ها در پوشهٔ مستقل `firebase/tests` قرار دارند و هیچ وابستگی‌ای به فایل اجرایی سایت ندارند.
+
+برای اجرای محلی، Node.js 22 و Java 21 لازم است:
+
+```bash
+cd firebase
+npm install
+npm run test:rules
+```
+
+فرمان بالا Firestore Emulator و Storage Emulator را با شناسهٔ آزمایشی `demo-peymaneh-rules` اجرا می‌کند و تست‌ها را بدون اتصال به پروژهٔ واقعی یا Firebase Production می‌سنجد.
+
+موارد پوشش‌داده‌شده:
+- خواندن، نوشتن و حذف داده فقط توسط UID مالک.
+- جلوگیری از خواندن/نوشتن بین دو حساب.
+- پوشش مسیرهای recipes، collections، settings و metadata.
+- ممنوعیت دسترسی بدون احراز هویت و حذف سند پروفایل.
+- خصوصی‌بودن تصاویر و محدودیت خواندن/نوشتن بر اساس UID.
+- رد فایل غیرتصویری و فایل بزرگ‌تر از ۸ MiB.
+
+GitHub Actions همین تست‌ها را برای Pull Requestهای مرتبط اجرا می‌کند. تا وقتی اجرای سبز تست در Actions ثبت نشده باشد، قوانین تأیید runtime محسوب نمی‌شوند. Emulator آزمون محلی است و جای آزمون نهایی Rules منتشرشده در پروژهٔ واقعی را نمی‌گیرد.
+
 ## ترتیب پیاده‌سازی و معیار پذیرش
 
 - مرحله A: راه‌اندازی Firebase و تست Rules؛ بدون تغییر در app.
@@ -88,3 +112,4 @@ users/{uid}/recipes/{recipeId}/{mediaId}
 - Firestore offline persistence: https://firebase.google.com/docs/firestore/manage-data/enable-offline
 - Firestore Security Rules: https://firebase.google.com/docs/firestore/security/get-started
 - Storage Web SDK and Blaze requirement: https://firebase.google.com/docs/storage/web/start
+- Security Rules unit tests: https://firebase.google.com/docs/rules/unit-tests
