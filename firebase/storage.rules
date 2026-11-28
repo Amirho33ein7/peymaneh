@@ -1,0 +1,21 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Recipe media is private to the matching authenticated Google account.
+    match /users/{userId}/recipes/{recipeId}/{fileName} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function isSupportedImage() {
+        return request.resource != null
+          && request.resource.size <= 8 * 1024 * 1024
+          && request.resource.contentType.matches('image/(jpeg|png|webp|gif|avif)');
+      }
+
+      allow read: if isOwner();
+      allow create, update: if isOwner() && isSupportedImage();
+      allow delete: if isOwner();
+    }
+  }
+}
