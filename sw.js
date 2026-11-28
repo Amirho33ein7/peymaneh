@@ -1,5 +1,5 @@
 /* Peymaneh offline app shell. External APIs are intentionally never cached. */
-const CACHE_NAME = 'peymaneh-shell-v4';
+const CACHE_NAME = 'peymaneh-shell-v5';
 const APP_SCOPE = new URL(self.registration.scope);
 const HOME_URL = new URL('index.html', APP_SCOPE).href;
 const PRECACHE_URLS = [
