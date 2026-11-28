@@ -1,0 +1,40 @@
+name: Firebase security rules
+
+on:
+  pull_request:
+    paths:
+      - "firebase/**"
+      - ".github/workflows/firebase-rules.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security-rules:
+    name: Firestore and Storage rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Java for Firebase emulators
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install isolated test dependencies
+        working-directory: firebase
+        run: npm install --no-audit --no-fund
+
+      - name: Run Firestore and Storage security rules tests
+        working-directory: firebase
+        run: npm run test:rules
