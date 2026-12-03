@@ -332,6 +332,97 @@ html:not([data-theme-ready="true"]) body{visibility:hidden}
   to{opacity:1;transform:translateX(0)}
 }
 
+
+/* PEYMANEH MOBILE NAV ICON REFINEMENT — warm, consistent line icons. */
+@media(min-width:0px){
+ .mobile-nav button:not(.add-fab){
+  position:relative;
+  align-content:center;
+  justify-items:center;
+  gap:2px;
+  min-height:54px;
+  padding:4px 2px;
+  border-radius:14px;
+  color:var(--muted);
+  font-weight:700;
+ }
+ .mobile-nav button .mi{
+  width:40px;
+  height:31px;
+  display:grid;
+  place-items:center;
+  border:1px solid transparent;
+  border-radius:11px;
+  background:transparent;
+  color:var(--muted);
+  font-size:18px;
+ }
+ .mobile-nav button .mi svg{
+  display:block;
+  width:21px;
+  height:21px;
+ }
+ .mobile-nav .mobile-nav-label{
+  font-size:10px;
+  line-height:1.55;
+  white-space:nowrap;
+ }
+ .mobile-nav button.active{
+  color:var(--accent);
+  background:transparent;
+  font-weight:900;
+ }
+ .mobile-nav button.active .mi{
+  color:var(--accent);
+  background:var(--accent-soft);
+  border-color:color-mix(in srgb,var(--accent) 13%,var(--line));
+ }
+ .mobile-nav button.active::after{
+  content:"";
+  position:absolute;
+  bottom:1px;
+  width:4px;
+  height:4px;
+  border-radius:50%;
+  background:var(--accent);
+ }
+ .mobile-nav .add-fab{
+  width:52px;
+  height:52px;
+  min-height:52px;
+  margin-top:-22px;
+  padding:0;
+  display:grid;
+  place-items:center;
+  border:4px solid var(--panel);
+  border-radius:50%;
+  background:var(--accent);
+  color:var(--on-accent,#fff);
+  box-shadow:0 7px 18px color-mix(in srgb,var(--accent) 28%,transparent);
+ }
+ .mobile-nav .add-fab .mi{
+  width:100%;
+  height:100%;
+  display:grid;
+  place-items:center;
+  border:0;
+  border-radius:50%;
+  background:transparent;
+  color:inherit;
+ }
+ .mobile-nav .add-fab .mi svg{width:22px;height:22px}
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+ .mobile-nav button:not(.add-fab):hover .mi{
+  background:var(--panel2);
+  border-color:var(--line);
+ }
+ .mobile-nav button:not(.add-fab):active .mi{
+  transform:scale(.94);
+ }
+ .mobile-nav .add-fab:active{transform:scale(.96)}
+}
+
 </style>
 </head>
 <body>
@@ -361,6 +452,13 @@ const CATEGORIES=['غذای ایرانی','غذای بین‌المللی','پی
 const DIFFICULTIES=['آسان','متوسط','سخت','حرفه‌ای'];
 const STATUSES={draft:'پیش‌نویس',toTry:'باید امتحان شود',testing:'در حال آزمایش',tried:'امتحان‌شده',approved:'تأییدشده'};
 const NAV=[['home','خانه','⌂'],['discover','کشف رسپی','🌍'],['library','کتابخانه من','▤'],['collections','مجموعه‌ها','▦'],['cafe','فضای کافه','☕'],['favorites','علاقه‌مندی‌ها','♡'],['recent','اخیراً دیده‌شده','◷'],['trash','سطل بازیافت','♲'],['about','دربارهٔ سایت','ⓘ'],['settings','تنظیمات و پشتیبان','⚙']];
+const MOBILE_NAV_ICONS={
+ home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m3.5 10 8.5-7 8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-6h5v6"/></svg>',
+ library:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6.7C9.7 5.2 6.7 5 3.8 5.9v13c3-.9 5.9-.7 8.2.8"/><path d="M12 6.7c2.3-1.5 5.3-1.7 8.2-.8v13c-3-.9-5.9-.7-8.2.8"/><path d="M12 6.7v13"/><path d="M6.7 9.1c1.2-.2 2.3-.1 3.3.3M17.3 9.1c-1.2-.2-2.3-.1-3.3.3"/></svg>',
+ favorites:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.2 8.8c0 4.3-8.2 10.1-8.2 10.1S3.8 13.1 3.8 8.8a4.3 4.3 0 0 1 8.2-1.7 4.3 4.3 0 0 1 8.2 1.7Z"/></svg>',
+ menu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>',
+ add:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>'
+};
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const fa=v=>String(v??'').replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[+d]);
@@ -650,7 +748,16 @@ async function getStorageInfo(){try{if(navigator.storage?.estimate){const x=awai
 function formatBytes(n){if(!n)return'۰ بایت';const units=['بایت','کیلوبایت','مگابایت','گیگابایت'];let i=0,v=n;while(v>=1024&&i<units.length-1){v/=1024;i++}return fa(v.toFixed(i?1:0))+' '+units[i]}
 
 function pageHeading(title,sub,action=''){return `<div class="topbar"><div><div class="crumb">پیمانه <span>／</span> ${esc(title)}</div><div class="page-title">${esc(title)}</div><p class="page-sub">${esc(sub||'')}</p></div><div class="topbar-actions">${action}<div class="avatar" aria-label="فضای شخصی"><svg class="pm-logo" viewBox="0 0 48 48" aria-hidden="true"><use href="#pmLogo"/></svg></div></div></div>`}
-function navRender(){const desktop=$('#desktopNav'),mobile=$('#mobileNav');desktop.innerHTML=NAV.map(([id,label,ico])=>`<button class="nav-link ${state.page===id?'active':''}" data-page="${id}" ${state.page===id?'aria-current="page"':''}><span class="nav-icon">${ico}</span>${label}</button>`).join('');const mobileItems=[NAV[0],NAV[2],null,NAV[5],'menu'];mobile.innerHTML=mobileItems.map(x=>x==='menu'?'<button data-action="open-menu"><span class="mi">☰</span>منو</button>':x?`<button class="${state.page===x[0]?'active':''}" data-page="${x[0]}" ${state.page===x[0]?'aria-current="page"':''}><span class="mi">${x[2]}</span>${x[1]}</button>`:`<button class="add-fab" data-action="new-recipe" aria-label="افزودن رسپی">＋</button>`).join('')}
+function navRender(){
+ const desktop=$('#desktopNav'),mobile=$('#mobileNav');
+ desktop.innerHTML=NAV.map(([id,label,ico])=>`<button class="nav-link ${state.page===id?'active':''}" data-page="${id}" ${state.page===id?'aria-current="page"':''}><span class="nav-icon">${ico}</span>${label}</button>`).join('');
+ const mobileItems=[NAV[0],NAV[2],null,NAV[5],'menu'];
+ mobile.innerHTML=mobileItems.map(x=>{
+  if(x==='menu')return `<button type="button" data-action="open-menu" aria-label="بازکردن منو"><span class="mi">${MOBILE_NAV_ICONS.menu}</span><span class="mobile-nav-label">منو</span></button>`;
+  if(!x)return `<button type="button" class="add-fab" data-action="new-recipe" aria-label="افزودن رسپی"><span class="mi">${MOBILE_NAV_ICONS.add}</span></button>`;
+  return `<button type="button" class="${state.page===x[0]?'active':''}" data-page="${x[0]}" ${state.page===x[0]?'aria-current="page"':''}><span class="mi">${MOBILE_NAV_ICONS[x[0]]}</span><span class="mobile-nav-label">${x[1]}</span></button>`;
+ }).join('');
+}
 async function recipeCard(r,{demo=false}={}){let image='';if(!demo&&r.imageIds?.length)image=await imageSrc(r.imageIds[0]);else if(!demo&&r.externalImage)image=r.externalImage;if(demo)image=r.image||'';const fallback=recipeFallbackVisual(r,{demo}),bulkSelected=!!(state.bulkSelectionMode&&!demo&&(state.bulkSelectedIds||[]).includes(r.id));const time=totalMinutes(r),title=r.title||'رسپی بدون عنوان';return `<article class="card recipe-card${bulkSelected?' is-bulk-selected':''}" data-demo="${demo?'1':'0'}"><button type="button" class="recipe-card-open" data-open-recipe="${esc(r.id)}" data-demo="${demo?'1':'0'}" aria-label="بازکردن رسپی ${esc(title)}"><div class="recipe-visual">${fallback}${image?`<img loading="lazy" src="${esc(image)}" alt="" onerror="this.remove()">`:''}${state.bulkSelectionMode&&!demo?`<span class="bulk-card-check${bulkSelected?' is-selected':''}" aria-hidden="true">${bulkSelected?'✓':''}</span>`:''}${demo?'<span class="visual-label">'+(r.sourceUrl?'رسپی منبع‌دار':'نمونهٔ نمایشی')+'</span>':''}</div><div class="recipe-info"><h3 class="recipe-title">${esc(title)}</h3><div class="recipe-desc">${esc(r.description||'دستور شخصی در کتابخانه پیمانه')}</div><div class="meta"><span>◷ ${fa(time)} دقیقه</span><span>${esc(r.category||'بدون دسته')}</span>${r.isCafe?'<span class="pill olive">کافه</span>':''}${r.status?`<span class="pill">${esc(statusLabel(r.status))}</span>`:''}</div></div></button>${demo||state.bulkSelectionMode?'':`<button type="button" class="favorite-btn${r.favorite?' is-on':''}" data-action="toggle-favorite" data-id="${esc(r.id)}" aria-pressed="${r.favorite?'true':'false'}" aria-label="${r.favorite?'حذف از علاقه‌مندی‌ها':'افزودن به علاقه‌مندی‌ها'}">${r.favorite?'♥':'♡'}</button>`}${demo||r.deletedAt||state.bulkSelectionMode?'':`<button type="button" class="recipe-card-more" data-action="open-recipe-more" data-id="${esc(r.id)}" aria-label="گزینه‌های بیشتر برای ${esc(title)}" title="گزینه‌های بیشتر">⋯</button>`}</article>`}
 function openRecipeMore(id){const r=state.recipes.find(x=>x.id===id);if(!r||r.deletedAt)return;showModal('مدیریت رسپی',`<div class="recipe-more-actions"><p class="recipe-more-caption">${esc(r.title)} · یکی از عملیات زیر را انتخاب کن.</p><button type="button" class="btn ghost full" data-action="edit-recipe" data-id="${esc(id)}">✎ ویرایش رسپی</button><button type="button" class="btn ghost full" data-action="start-bulk-selection" data-id="${esc(id)}">☑ انتخاب گروهی</button><button type="button" class="btn ghost full" data-action="move-to-collection" data-id="${esc(id)}">↗ انتقال به مجموعه</button><button type="button" class="btn ghost full" data-action="duplicate-recipe" data-id="${esc(id)}">▣ ساخت نسخهٔ جداگانه</button><button type="button" class="btn ghost full" data-action="archive-recipe" data-id="${esc(id)}">${r.archived?'↶ خارج کردن از بایگانی':'▤ بایگانی رسپی'}</button><button type="button" class="btn ghost full" style="color:var(--danger)" data-action="soft-delete" data-id="${esc(id)}">⌫ انتقال به سطل بازیافت</button></div>`)}
 async function startBulkSelection(id){const r=state.recipes.find(x=>x.id===id);if(!r||r.deletedAt)return;closeModal();state.page='library';state.query='';state.category=r.archived?'بایگانی':'همه';state.status='همه';state.view='all';state.bulkSelectionMode=true;state.bulkSelectedIds=[id];await render()}
