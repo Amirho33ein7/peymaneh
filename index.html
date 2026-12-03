@@ -255,6 +255,83 @@ html:not([data-theme-ready="true"]) body{visibility:hidden}
  .home-warning .btn{margin-right:39px}
 }
 
+
+/* PEYMANEH MOTION SYSTEM — purposeful, responsive, accessible motion. */
+:root{
+  --pm-motion-fast:110ms;
+  --pm-motion-ui:220ms;
+  --pm-motion-modal:260ms;
+  --pm-motion-ease-out:cubic-bezier(.16,1,.3,1);
+}
+@media (prefers-reduced-motion:no-preference){
+  .btn,
+  .icon-btn,
+  .hamb,
+  .close-btn{
+    transition:
+      transform var(--pm-motion-fast) var(--pm-motion-ease-out),
+      background-color var(--pm-motion-fast) ease-out,
+      border-color var(--pm-motion-fast) ease-out,
+      box-shadow var(--pm-motion-fast) ease-out,
+      color var(--pm-motion-fast) ease-out;
+  }
+  .nav-link,
+  .mobile-nav button{
+    transition:
+      background-color var(--pm-motion-fast) ease-out,
+      border-color var(--pm-motion-fast) ease-out,
+      color var(--pm-motion-fast) ease-out,
+      transform var(--pm-motion-fast) var(--pm-motion-ease-out);
+  }
+  .recipe-card,
+  .collection-card,
+  .category-card,
+  .home-shortcut{
+    transition:
+      transform var(--pm-motion-ui) var(--pm-motion-ease-out),
+      border-color var(--pm-motion-ui) ease-out,
+      box-shadow var(--pm-motion-ui) ease-out,
+      background-color var(--pm-motion-ui) ease-out;
+  }
+  .modal-backdrop{
+    animation:pm-backdrop-in 160ms ease-out both;
+  }
+  .modal{
+    transform-origin:center;
+    animation:pm-modal-in var(--pm-motion-modal) var(--pm-motion-ease-out) both;
+  }
+  #mobMenu{
+    animation:pm-backdrop-in 160ms ease-out both;
+  }
+  #mobMenu .mm-panel{
+    animation:pm-drawer-in 240ms var(--pm-motion-ease-out) both;
+  }
+  .toast{
+    animation:toast-in 180ms var(--pm-motion-ease-out) both;
+  }
+  .mobile-nav button:active,
+  .nav-link:active{
+    transform:scale(.97);
+  }
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  .nav-link:hover{
+    transform:translateX(-2px);
+  }
+}
+@keyframes pm-backdrop-in{
+  from{opacity:0}
+  to{opacity:1}
+}
+@keyframes pm-modal-in{
+  from{opacity:0;transform:translateY(12px) scale(.985)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes pm-drawer-in{
+  from{opacity:.72;transform:translateX(20px)}
+  to{opacity:1;transform:translateX(0)}
+}
+
 </style>
 </head>
 <body>
